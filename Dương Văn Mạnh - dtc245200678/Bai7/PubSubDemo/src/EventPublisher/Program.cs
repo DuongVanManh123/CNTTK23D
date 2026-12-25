@@ -1,4 +1,4 @@
-﻿// ===== Bài 7 – PI 7.2: EventPublisher = BÊN PHÁT sự kiện (Mã nguồn 7.2 + 7.4) =====
+// ===== Bài 7 – PI 7.2: EventPublisher = BÊN PHÁT sự kiện (Mã nguồn 7.2 + 7.4) =====
 // Publisher KHÔNG biết ai nhận, KHÔNG khai báo hàng đợi: chỉ gửi vào topic exchange kèm routing key.
 // Cách chạy (trong thư mục PubSubDemo):
 //   dotnet run --project src/EventPublisher                     -> phát 5 sự kiện (đủ 5 routing key)

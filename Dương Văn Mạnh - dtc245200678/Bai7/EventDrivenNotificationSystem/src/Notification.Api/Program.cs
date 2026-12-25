@@ -83,11 +83,13 @@ public sealed class NotificationStore
 // ===== Mã nguồn 7.11: dịch vụ nền subscribe sự kiện chấm xong =====
 public sealed class RabbitMqGradedEventSubscriber(
     IConfiguration configuration,
+    IHostEnvironment environment,
     NotificationStore store,
     IHubContext<SubmissionHub> hubContext,
     ILogger<RabbitMqGradedEventSubscriber> logger) : BackgroundService
 {
     private readonly string _hostName = configuration["RabbitMq:HostName"] ?? "localhost";
+    private readonly string _logFilePath = Path.Combine(environment.ContentRootPath, "notifications.jsonl");
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -138,6 +140,21 @@ public sealed class RabbitMqGradedEventSubscriber(
             }
 
             store.Save(gradedEvent);
+
+            // BT3: ghi mỗi sự kiện nhận được thành một dòng JSON trong notifications.jsonl
+            try
+            {
+                var logLine = JsonSerializer.Serialize(gradedEvent) + Environment.NewLine;
+                await File.AppendAllTextAsync(_logFilePath, logLine, stoppingToken);
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "{Tag} Loi ghi file notifications.jsonl cho submission {SubmissionId}",
+                    StudentInfo.Tag, gradedEvent.SubmissionId);
+                await channel.BasicNackAsync(eventArgs.DeliveryTag, multiple: false, requeue: false,
+                    cancellationToken: stoppingToken);
+                return;
+            }
 
             var notification = new SubmissionNotification(
                 gradedEvent.SubmissionId,
